@@ -217,7 +217,9 @@ yet, which means everything ([Step 4](#step-4--choose-what-appears)) — Setting
 
 **Cameras show "No signal" on the Home tab.** Home Assistant could not return a
 still for that camera — it is offline, or Home Assistant cannot reach it either.
-Check it renders in Home Assistant first.
+Check it renders in Home Assistant first. The tile does not retry by itself, and
+a single slow response is enough to cause this: once Home Assistant renders the
+camera, switch away from the Home tab and back, or reload the screen.
 
 **On the Home tab but not on Today.** The Today row has a choice of its own that
 does not include it — tap it in the row's picker, or **Show all**. Or the row is

@@ -166,8 +166,8 @@ The rules behind it:
   capitalised and the title is cut at 120 characters. Other capitals are kept
   as they were typed or recognised when the title's words were said next to
   each other; when they were not — a "for Sam" after "to-do list", or "… tomorrow
-  for Sam" — the title is lowercased apart from its first letter: "Ring the
-  plumber for sam".
+  for Sam" — or when the sentence had a curly apostrophe or quotation marks, the
+  title is lowercased apart from its first letter: "Ring the plumber for sam".
 
 When a task is added the screen shows **"Added task Ring the plumber · Sam"**
 (or "· nobody yet") with **Undo**, for 10 seconds. A misheard timer runs out on
@@ -180,17 +180,19 @@ what the Undo is for.
 |---|---|
 | set a timer for ten minutes for the pasta | a 10-minute timer called "pasta" |
 | set a timer for 20 minutes to do homework | a 20-minute timer called "do homework" — mentions "to do" and is still a timer, as on beta |
+| set a timer for 10 minutes to turn off the oven | a 10-minute timer — a sentence that starts with "set" or "start" is never read as a stop command, whatever "off" or "clear" it contains (on beta this one silenced the running timer and started nothing) |
 | stop the pasta timer · cancel the pasta timer · silence the pasta | silences the pasta timer |
 | stop all timers | silences all of them |
 | stop the timer | silences the one ringing, or else the first one running |
 
-A stop sentence whose name matches no timer falls back the same way, so "stop
-the music" said at the screen's microphone silences a timer if one is running.
-That was already so on beta. Through a satellite "stop the music" never arrives,
-because the Home Assistant sentences in Part 1 only forward stop sentences that
-end in "timer". A forwarded one still falls back, though: "stop the oven timer"
-with no oven timer silences the one ringing, or else the first one running, as
-it would at the screen.
+A stop command is a sentence with stop, cancel, dismiss, silence, quiet, off or
+clear in it that does not start by adding, setting or starting something. One
+whose name matches no timer falls back the same way, so "stop the music" said at
+the screen's microphone silences a timer if one is running. That was already so
+on beta. Through a satellite, the Home Assistant sentences in Part 1 forward
+stop sentences that end in "timer", and every "set a timer …" / "timer …"
+sentence word for word; a forwarded "stop the oven timer" with no oven timer
+falls back as it would at the screen.
 
 ---
 
@@ -232,9 +234,9 @@ field above.
 - **An identical command fired twice in one run is created once.** From a
   screen's side that is indistinguishable from one command heard twice. Accepted.
 
-"for me" in a relayed sentence is resolved by each screen for itself, and which
-answer sticks depends on which screen writes first. Through a satellite or
-Siri, say the name.
+"for me" in a relayed sentence is resolved by each screen for itself. When two
+screens save at once, the one that saves second keeps its own version, so which
+answer sticks is not predictable. Through a satellite or Siri, say the name.
 
 ### Nothing is queued
 

@@ -110,8 +110,11 @@ every guest, every delivery driver, anyone who walks past.
 
 **Settings → Screens → Extra row on Today**, then **Cameras**, puts camera
 stills under the three Today columns. It is chosen separately for **Everyone**
-and for each person, so the shared screen can show the garden while your phone
-shows the shopping list. A person with no choice of their own follows Everyone.
+and for each person's filter on Today (the *All* / name chips at the top), so the
+shared screen can show the garden while a phone filtered to you shows the
+shopping list. The filter is picked on each screen and starts at *All* whenever
+the page loads; it does not follow who is signed in. A person with no choice of
+their own follows Everyone.
 
 The row shows cameras from both places at once:
 

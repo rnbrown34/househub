@@ -6,7 +6,7 @@ because "build it" and "finish wiring it" are very different amounts of work
 and the last round was mostly the latter.
 
 Branch: `feat/timers`. Rounds one and two are on `beta` as of `44371f5`, which
-is what is live. Round three is eight code commits on this branch, plus the docs
+is what is live. Round three is nine code commits on this branch, plus the docs
 commits that describe them, and is not on `beta` yet; it changes `web/` and the
 docs, and `server/` only in its `npm test` line.
 
@@ -351,12 +351,14 @@ The fixes from review before release are their own commits. Oldest first:
 - `8d449dc` — Settings → Evening's Siri grocery panel, which pointed at a route
   only the old server had, now says what voice can actually do here.
 
-### Done, and working in a browser today
+### Done, and needing nothing from the server
 
 **Cameras on Today.** Settings → Screens → Extra row on Today → Cameras, with
 an optional choice of which; choosing none means all. Home Assistant cameras
 come from the devices view the Home tab already uses, so only entities chosen in
-the Home Assistant panel are there at all, under the household's own names, and
+the Home Assistant panel are there — and until anything is chosen that means
+every entity Home Assistant has (HOME-ASSISTANT.md, step 4) — under the
+household's own names, and
 anything set to Hide in Devices stays off. CamWatch cameras come from CamWatch
 when it is connected. Either source can be missing without emptying the row.
 The row shows up to six, re-reads the list every 30 seconds and the stills
@@ -366,9 +368,10 @@ A choice is taken literally. If none of it is available the row says "The
 cameras chosen for this row are not available right now." and the picker says
 "None of the chosen ones are available — tap to choose again", rather than
 quietly showing every camera on the screen in the hall. **Show all** is there
-whenever a choice exists. CamWatch cameras are marked "(CamWatch)" in the picker
+whenever something is chosen and there is anything to choose from; with nothing
+to choose from at all, the picker says only "No cameras yet…". CamWatch cameras are marked "(CamWatch)" in the picker
 only when both sources have some. A wall display needs **Home** ticked under
-"What it may show" for Home Assistant's cameras, and says "No cameras to show on
+"What it may show" to show any cameras, Home Assistant's or CamWatch's, and says "No cameras to show on
 this screen." when it has none.
 
 **The Lights & devices row** reads the devices view too, so hidden lights
@@ -388,7 +391,7 @@ parser makes of the phrasings that matter, checked against it:
 
 - "add a task to ring the plumber" — "Ring the plumber", for nobody yet
 - "add a task for Sam to ring the plumber" — "Ring the plumber", Sam's. A name
-  at the front needs "to" after it and is never a possessive, so "add a task
+  at the front needs "to", or a comma or colon, after it and is never a possessive, so "add a task
   for sam ring the plumber" stays whole — "For sam ring the plumber", for
   nobody — as do "for Sam and Alex to …" and "for Sam's birthday …"
 - "add a task to ring the plumber for Sam" — Sam's, and the title keeps "for
@@ -414,7 +417,11 @@ and mentions a task but makes nothing says "Couldn’t tell what the task was"
 instead. On `beta`, which has no task parser, "add a task to clear the gutters"
 is read as a stop command and silences a running timer.
 
-**The relay, client half.** `lib/ha-voice.js` takes a sentence (`text`,
+**The relay, client half — written and unit-tested, but inert.** It does
+nothing in any deployment until the server work under "What is not ready"
+lands: `loadVoiceLink()` gets a 404 today, and the CSP would refuse the socket
+anyway. Voice tasks at the screen are likewise tested only with the suite's
+stand-in recogniser, never a real one. `lib/ha-voice.js` takes a sentence (`text`,
 `command` or `transcript`), or a task as fields (`task`, `person`, `when`), or a
 timer as fields (`timer`, `label`; a bare number is seconds), with an optional
 `display` or `target` naming one screen. Fields win over text. A relayed row's
@@ -501,16 +508,17 @@ screen itself depends on none of it.
      same file for everyone, and a member can belong to more than one
      household. It would also let a household widen the policy by typing an
      address, which the comment on `PUSH_HOSTS` rules out.
-   - **`wss:` for everyone.** One word, and it gives up `connect-src` as a
-     guard on WebSockets entirely.
+   - **`wss:` for everyone.** Ruled out: one word, and it gives up `connect-src`
+     as a guard on WebSockets entirely. docs/VOICE.md's table of the options,
+     including the ruled-out ones, is the one to work from.
 
    A design decision, not a line to add, and worth settling before the
    endpoint ships.
 3. **`wss://`, with a certificate the iPad trusts.** HouseHub is served over
    HTTPS, so a `ws://` connection is blocked as mixed content — and
    production's CSP also sets `upgrade-insecure-requests` (`security.js:87`).
-   The address handed out has to be `https://`, which `wsUrlFor()` turns into
-   `wss://`, on a certificate the iPad accepts. A self-signed one will not do
+   The address handed out has to be `https://` (or `wss://`), which `wsUrlFor()`
+   turns into or keeps as `wss://`, on a certificate the iPad accepts. A self-signed one will not do
    unless the iPad has been told to trust it.
 4. **The Voice settings screens.** The token field, the on/off switch, and a
    per-display "listens for voice" — none of them exist. Worth having "listens
@@ -545,8 +553,8 @@ screen itself depends on none of it.
   diagnosed. The button appears only where the browser provides
   `SpeechRecognition` or `webkitSpeechRecognition`; the likely reason is that
   the iPad runs HouseHub as a home-screen web app or in a kiosk browser. The
-  card "The microphone on Today", at the bottom of Settings → Evening below the
-  check-in and reminder settings, says whether the browser it is open in offers
+  card "The microphone on Today", near the bottom of Settings → Evening, below
+  the check-in and reminder settings and above "Siri and Home Assistant", says whether the browser it is open in offers
   speech recognition, so opening HouseHub in Safari itself on the same iPad and
   comparing would settle it.
 - **The Cameras row against his real cameras**: the household's names, Hide,

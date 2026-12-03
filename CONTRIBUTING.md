@@ -54,7 +54,10 @@ What they need:
 - **PostgreSQL, for the server suite and the pentest.** Both connect through
   `DATABASE_URL`, which defaults to
   `postgres://househub:househub@localhost:5432/househub`
-  (`server/src/config.js`). The pentest is not a client of a running server: it
+  (`server/src/config.js`) — or through the `PG*` variables, which win whenever
+  `PGHOST` or `PGUSER` is set (`server/src/db/pool.js`). **The server suite wipes
+  every user and household in that database**, so point it at a throwaway one,
+  and check your shell for `PG*` variables before you run it. The pentest is not a client of a running server: it
   imports the server, runs the migrations against that database and listens on
   a random port on 127.0.0.1, and it loads the web client's crypto to act as a
   member, so it needs `npm install` done in both `server/` and `web/`. Set

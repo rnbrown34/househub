@@ -228,10 +228,10 @@ Local remains the only setting where "nothing leaves this machine" is true.
 
 ### Home Assistant
 
-Per household, not per server: **Settings → Home Assistant**.
+Per household, not per server: **Settings → Connections → Home Assistant**.
 See [HOME-ASSISTANT.md](HOME-ASSISTANT.md).
 
-Then **Settings → Devices** to name things, group them into rooms and order them.
+Then **Settings → Connections → Devices** to name things, group them into rooms and order them.
 A household is never going to rename `sensor.0x00158d0004a1b2c3_temperature`
 upstream; calling it "Greenhouse" here takes two seconds.
 
@@ -252,7 +252,7 @@ and forgotten.
 
 ### Wall displays
 
-**Settings → Displays.** Every other admin must approve before one goes live,
+**Settings → Screens → Displays.** Every other admin must approve before one goes live,
 and any of them can veto. The setup link is shown once and carries the display's
 own key in the URL fragment, so the server can neither use nor reissue it.
 
