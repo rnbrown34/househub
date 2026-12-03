@@ -36,7 +36,12 @@ import { loadVoiceLink } from "../api.js";
    pile" must not silence the pasta. Keyed on the opening verb rather than on
    the word "task", which also turns up in ordinary timers ("set a timer for 20
    minutes to do homework"). */
-const ADDING = /^\W*(?:(?:hey|ok|okay)\s+)?(?:(?:house\s*hub|hub|house)[\s,]+)?(?:(?:please|can you|could you|would you)\s+)*(?:add|put|create|make|new)\b/i;
+const LEAD = "^\\W*(?:(?:hey|ok|okay)\\s+)?(?:(?:house\\s*hub|hub|house)[\\s,]+)?(?:(?:please|can you|could you|would you)\\s+)*";
+const ADDING = new RegExp(`${LEAD}(?:add|put|create|make|new)\\b`, "i");
+/* Nor is one that starts by setting a timer: "set a timer for 10 minutes to
+   turn off the oven" has an "off" in it, and on beta it silenced the pasta
+   and started nothing. A stop command starts with its stop word. */
+const STARTING = new RegExp(`${LEAD}(?:set|start)\\b`, "i");
 const TASK_WORD = /\b(?:tasks?|to[\s-]?dos?)\b/i;
 
 /* Quick durations, in minutes. Chosen for a kitchen rather than for round
@@ -333,7 +338,7 @@ export function TimerBar({ data, update, T, personId = "" }) {
   const handleSpoken = useCallback((text, id) => {
     const taskCmd = parseTaskCommand(text, data?.people || []);
     if (taskCmd) { addTask(taskCmd, id); return; }
-    const stopCmd = ADDING.test(text) ? null : parseStopCommand(text);
+    const stopCmd = ADDING.test(text) || STARTING.test(text) ? null : parseStopCommand(text);
     if (stopCmd) {
       const live = TM.activeTimers({ timers }, Date.now());
       if (stopCmd.all) { live.forEach((t) => apply(t.id, TM.silenceTimer)); return; }

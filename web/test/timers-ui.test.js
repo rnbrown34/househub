@@ -246,6 +246,9 @@ test("a spoken task never silences a running timer, parsed or not", needs, async
     await render();
     const mic = () => [...dom.window.document.querySelectorAll("button")]
       .find((b) => (b.getAttribute("aria-label") || "").includes("voice"));
+    /* Stopping a timer that is still counting marks it silenced and leaves it
+       counting, so its state alone cannot tell "stopped" from "untouched". */
+    const untouched = (t) => TM.timerState(t) === "running" && !t.silencedAt;
     const speak = async (text) => {
       say = text;
       await act(async () => { mic().click(); });
@@ -254,22 +257,32 @@ test("a spoken task never silences a running timer, parsed or not", needs, async
     };
 
     await speak("add the clear the gutters thing to the to-do pile");
-    assert.equal(TM.timerState(box.data.timers[0]), "running", "the pasta timer is untouched");
+    assert.ok(untouched(box.data.timers[0]), "the pasta timer is untouched");
     assert.equal(box.data.tasks.length, 0);
     assert.match(dom.window.document.body.textContent, /Couldn.t tell what the task was/);
 
     await speak("put turn off the outside tap on the list");
-    assert.equal(TM.timerState(box.data.timers[0]), "running", "an 'add'/'put' sentence is never a stop command");
+    assert.ok(untouched(box.data.timers[0]), "an 'add'/'put' sentence is never a stop command");
 
     // and a timer that mentions a to-do still starts, as it does on beta
     await speak("set a timer for 20 minutes to do homework");
     assert.equal(box.data.timers.length, 2, "the homework timer started");
-    assert.equal(TM.timerState(box.data.timers[0]), "running");
+    assert.ok(untouched(box.data.timers[0]));
+
+    // a new timer with a stop word in it is a new timer, not a stop (this
+    // silenced the pasta and started nothing on beta)
+    await speak("set a timer for 10 minutes to turn off the oven");
+    assert.equal(box.data.timers.length, 3, "the oven timer started");
+    assert.ok(untouched(box.data.timers[0]), "and the pasta is untouched");
 
     await speak("add a task for sam to clear the gutters");
-    assert.equal(TM.timerState(box.data.timers[0]), "running", "still untouched");
+    assert.ok(untouched(box.data.timers[0]), "still untouched");
     assert.deepEqual(box.data.tasks.map((t) => [t.title, t.personId]), [["Clear the gutters", "p-sam"]]);
     assert.match(dom.window.document.body.textContent, /Added task Clear the gutters · Sam/);
+
+    // and, last, a real stop command still stops
+    await speak("stop the pasta timer");
+    assert.ok(box.data.timers[0].silencedAt > 0, "stop still works");
   } finally {
     // Unmount even on failure: a mounted TimerBar's ticking keeps the run alive.
     await act(async () => { root.unmount(); });
