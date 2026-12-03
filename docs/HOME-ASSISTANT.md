@@ -9,7 +9,7 @@ plugs in their own instance and sees only that. There is no server-wide setting,
 deliberately — there used to be, and it would have shown every household on a
 shared server the same house.
 
-**Settings → Home Assistant.** Five minutes.
+**Settings → Connections → Home Assistant.** Five minutes.
 
 ---
 
@@ -21,6 +21,10 @@ shared server the same house.
 
 Nothing installed into Home Assistant. No custom component, no HACS repository,
 no YAML. HouseHub talks to the REST API that is already there.
+
+(Voice commands relayed through Home Assistant are a separate setup, and do not
+work yet: they wait on a server endpoint that does not exist. Nothing on this
+page needs them; see [VOICE.md](VOICE.md).)
 
 ---
 
@@ -49,7 +53,7 @@ the extra minute.
 
 ## Step 3 — connect it
 
-In HouseHub: **Settings → Home Assistant**
+In HouseHub: **Settings → Connections → Home Assistant**
 
 1. Paste the address and the token
 2. **Test connection** — it reports what it found, e.g.
@@ -62,7 +66,9 @@ than none, because it looks connected.
 ## Step 4 — choose what appears
 
 **Choose entities.** A typical Home Assistant exposes hundreds; a wall display
-wants a dozen. Search, tick, save. The Home tab appears once something is chosen.
+wants a dozen. Search, tick, save. The Home tab appears once something is chosen,
+and the camera and lights rows on Today draw from the same choice
+([below](#cameras-and-lights-on-today)).
 
 Good picks for a screen by the door:
 
@@ -82,9 +88,51 @@ display, whatever else is enabled. That is checked against the caller rather tha
 a stored permission, so there is no configuration that puts your front door on a
 screen mounted next to it.
 
-To give a shared display control: **Settings → Displays**, and tick the domains
-it may switch. Lights and blinds are on that list. Locks are not, and cannot be
-added.
+To give a shared display control: **Settings → Screens → Displays**, and when
+adding the display tick what it may switch under **What it may switch**. Lights
+and blinds are on that list. Locks are not, and cannot be added.
+
+## Cameras and lights on Today
+
+The Home tab is not the only place Home Assistant shows up. **Settings → Screens
+→ Extra row on Today** can put a row of **Cameras** or of **Lights & devices**
+under the three Today columns, chosen separately for Everyone and for each
+person.
+
+Both rows read the same view of your devices as the Home tab, so the same rules
+apply:
+
+- **Only what you chose in Step 4 can appear.** One gap: until anything at all
+  is chosen there, the server passes on Home Assistant's whole list and the rows
+  draw from that. Choose entities before you put a row on a shared screen.
+- **Your names and Hide apply.** Whatever you called a camera or a lamp under
+  **Settings → Connections → Devices** is what Today calls it, and anything you
+  **Hide** there is kept off Today too. A hidden light can be neither seen nor
+  switched from the row.
+- **A wall display needs Home.** Without the **Home** permission, ticked under
+  **What it may show** when the display is added, neither row has anything to
+  show; the camera row says *"No cameras to show on this screen."*, or that the
+  chosen cameras are not available if the row has a choice of its own.
+  Switching from a display also needs the kind of device ticked under **What it
+  may switch**, and **Let members switch things** on. Locks never appear in the
+  lights row.
+
+The camera row shows stills, refreshed every four seconds, up to six of them. It
+re-reads which cameras there are every 30 seconds, so a camera you hide leaves a
+tablet that has been running for a week within half a minute, and a Home
+Assistant that was down when the tablet woke fills the row in once it is back.
+The lights row re-reads every six seconds and shows up to twelve lights,
+switches, fans and blinds.
+
+**Choosing which.** Each row has a picker under its dropdown: tap the ones you
+want, or choose none for all of them. A choice is taken literally — choosing
+only the driveway camera never turns into every camera on the hallway screen
+because the driveway went offline. If none of the chosen ones is available, the
+picker says so and asks you to choose again. **Show all**, there whenever
+something is chosen, clears the choice.
+
+If CamWatch is connected too, its cameras join the same row; see
+[CAMERAS.md](CAMERAS.md#putting-cameras-on-today).
 
 ---
 
@@ -142,17 +190,23 @@ picked up when copying. Create a fresh one and paste carefully.
 `127.0.0.1`. Use the address other devices on your network use.
 
 **Connected, but the Home tab is missing.** Nothing is selected yet — Settings →
-Home Assistant → Choose entities.
+Connections → Home Assistant → Choose entities.
 
-**Cameras show "No signal".** The entity is not a `camera.*`, or Home Assistant
-cannot reach it either. Check it renders in Home Assistant first.
+**Cameras show "No signal" on the Home tab.** The entity is not a `camera.*`,
+or Home Assistant cannot reach it either. Check it renders in Home Assistant
+first.
+
+**On the Home tab but not on Today.** The Today row has a choice of its own that
+does not include it — tap it in the row's picker, or **Show all**. Or the row is
+full: it shows six cameras, or twelve lights and switches, at most.
 
 **Tiles are stale.** State is cached for four seconds and camera stills for one,
 so several screens polling at once do not hammer your instance.
 
 ## Disconnecting
 
-**Settings → Home Assistant → Disconnect** deletes the token from this server.
+**Settings → Connections → Home Assistant → Disconnect** deletes the token from
+this server.
 
 **Then revoke it in Home Assistant too.** Deleting our copy does not stop the
 token working — only Home Assistant can do that. Profile → Security →

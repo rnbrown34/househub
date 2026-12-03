@@ -237,8 +237,15 @@ upstream; calling it "Greenhouse" here takes two seconds.
 
 ### Security cameras
 
-Plug in your own [CamWatch](https://github.com/stevenglasford/security):
-**Settings → Cameras**. See [CAMERAS.md](CAMERAS.md).
+Cameras already in Home Assistant need nothing more: choose them with the rest
+of your entities under **Settings → Connections → Home Assistant**.
+
+To plug in your own [CamWatch](https://github.com/stevenglasford/security) as
+well or instead: **Settings → Connections**, then *Connect it here ›* on the line
+that begins "Cameras come from Home Assistant". See [CAMERAS.md](CAMERAS.md).
+
+Either way, **Settings → Screens → Extra row on Today → Cameras** puts them on
+Today.
 
 No footage, faces or recordings are stored by HouseHub — everything is proxied
 and forgotten.
