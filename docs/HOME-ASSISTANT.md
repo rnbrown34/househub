@@ -23,8 +23,9 @@ Nothing installed into Home Assistant. No custom component, no HACS repository,
 no YAML. HouseHub talks to the REST API that is already there.
 
 (Voice commands relayed through Home Assistant are a separate setup, and do not
-work yet: they wait on a server endpoint that does not exist. Nothing on this
-page needs them; see [VOICE.md](VOICE.md).)
+work yet: the server endpoint they need does not exist, and three more things
+stand in the way — see [VOICE.md](VOICE.md#three-more-things-that-block-it).
+Nothing on this page needs them.)
 
 ---
 
@@ -66,9 +67,19 @@ than none, because it looks connected.
 ## Step 4 — choose what appears
 
 **Choose entities.** A typical Home Assistant exposes hundreds; a wall display
-wants a dozen. Search, tick, save. The Home tab appears once something is chosen,
-and the camera and lights rows on Today draw from the same choice
-([below](#cameras-and-lights-on-today)).
+wants a dozen. Search, tick, save. The Home tab and the camera and lights rows on
+Today ([below](#cameras-and-lights-on-today)) all draw from this choice.
+
+**Until something is chosen, everything shows.** With nothing ticked, the server
+passes on Home Assistant's whole list: the Home tab shows every entity Home
+Assistant has, the camera row every camera, and the lights row every light,
+switch, fan and blind (less anything hidden under **Devices**). Choose entities
+before anything goes on a shared screen.
+
+The Home tab itself does not wait for a choice: it appears as soon as Home
+Assistant is connected, and on a wall display as soon as the display has the
+**Home** permission. A screen that was already open when you connected reads
+this once, when it loads, so reload it to see the tab.
 
 Good picks for a screen by the door:
 
@@ -102,9 +113,9 @@ person.
 Both rows read the same view of your devices as the Home tab, so the same rules
 apply:
 
-- **Only what you chose in Step 4 can appear.** One gap: until anything at all
-  is chosen there, the server passes on Home Assistant's whole list and the rows
-  draw from that. Choose entities before you put a row on a shared screen.
+- **Only what you chose in Step 4 can appear** — and, as on the Home tab, until
+  anything at all is chosen there, that means everything
+  ([Step 4](#step-4--choose-what-appears)).
 - **Your names and Hide apply.** Whatever you called a camera or a lamp under
   **Settings → Connections → Devices** is what Today calls it, and anything you
   **Hide** there is kept off Today too. A hidden light can be neither seen nor
@@ -128,8 +139,13 @@ switches, fans and blinds.
 want, or choose none for all of them. A choice is taken literally — choosing
 only the driveway camera never turns into every camera on the hallway screen
 because the driveway went offline. If none of the chosen ones is available, the
-picker says so and asks you to choose again. **Show all**, there whenever
-something is chosen, clears the choice.
+camera row says *"The cameras chosen for this row are not available right
+now."*; the lights row just says *"Nothing to show. Connect Home Assistant in
+Settings."* In the picker, **Show all** clears the choice. It is there whenever
+something is chosen and there is anything at all to choose from, and a choice
+with nothing available then reads *"None of the chosen ones are available — tap
+to choose again"*. With nothing to choose from, the picker says only *"No
+cameras yet…"* or *"No devices yet…"*, and offers no **Show all**.
 
 If CamWatch is connected too, its cameras join the same row; see
 [CAMERAS.md](CAMERAS.md#putting-cameras-on-today).
@@ -189,16 +205,24 @@ picked up when copying. Create a fresh one and paste carefully.
 **"That address points at the HouseHub server itself."** You used `localhost` or
 `127.0.0.1`. Use the address other devices on your network use.
 
-**Connected, but the Home tab is missing.** Nothing is selected yet — Settings →
-Connections → Home Assistant → Choose entities.
+**Connected, but the Home tab is missing.** The screen was open before you
+connected and has not checked again — reload it. If it is still missing, Home
+Assistant is not connected for this household (Settings → Connections → Home
+Assistant offers **Disconnect** only when it is). On a wall display, the display
+was added without **Home** under **What it may show**.
 
-**Cameras show "No signal" on the Home tab.** The entity is not a `camera.*`,
-or Home Assistant cannot reach it either. Check it renders in Home Assistant
-first.
+**The Home tab or Today shows everything Home Assistant has.** Nothing is chosen
+yet, which means everything ([Step 4](#step-4--choose-what-appears)) — Settings
+→ Connections → Home Assistant → Choose entities.
+
+**Cameras show "No signal" on the Home tab.** Home Assistant could not return a
+still for that camera — it is offline, or Home Assistant cannot reach it either.
+Check it renders in Home Assistant first.
 
 **On the Home tab but not on Today.** The Today row has a choice of its own that
 does not include it — tap it in the row's picker, or **Show all**. Or the row is
-full: it shows six cameras, or twelve lights and switches, at most.
+full: it shows six cameras, or twelve lights and switches, at most, and puts Home
+Assistant's cameras before CamWatch's.
 
 **Tiles are stale.** State is cached for four seconds and camera stills for one,
 so several screens polling at once do not hammer your instance.

@@ -108,7 +108,11 @@ last one through the whole order above:
 | add a task to ring the plumber for anyone | Ring the plumber | nobody | today |
 | add a task to ring the plumber tomorrow | Ring the plumber | nobody | tomorrow |
 | add a task for tomorrow to ring the plumber | Ring the plumber | nobody | tomorrow |
+| add a task tomorrow to ring the plumber | Tomorrow to ring the plumber | nobody | today |
+| add a task to ring the plumber tomorrow morning | Ring the plumber tomorrow morning | nobody | today |
+| add a task ring the plumber tomorrow for Sam | Ring the plumber for sam | Sam | tomorrow |
 | add ring the plumber to sam's to-do list | Ring the plumber | Sam | today |
+| add ring the plumber to bob's to-do list | Ring the plumber | nobody — no Bob, and "bob's" is dropped | today |
 | add ring the plumber to my to-do list | Ring the plumber | nobody — "my" does not assign | today |
 | add ring the plumber to the to-do list tomorrow | Ring the plumber | nobody | tomorrow |
 | new to-do: book the MOT | Book the MOT | nobody | today |
@@ -136,10 +140,15 @@ The rules behind it:
   unassigned. Both are taken out of the title.
 - **"… and give it to Sam"** and **"… assign it to Sam"** assign and are cut
   from the title, "and" included.
-- **"tomorrow"**, "for tomorrow", "due tomorrow" or "by tomorrow" dates it
-  tomorrow; "today" and "tonight" date it today. With no day said it is dated
-  today, because an undated task never appears on Today, and a voice command
-  whose result is invisible reads as one that failed.
+- **The day goes at the end.** There, "tomorrow", "for tomorrow", "due
+  tomorrow" or "by tomorrow" dates it tomorrow, and "today" or "tonight" dates
+  it today. Only the other endings above may come after it ("… tomorrow for
+  Sam", "… tomorrow please"); anything else leaves the day in the title, so
+  "ring the plumber tomorrow morning" is dated today. At the front only "for
+  tomorrow to …" works (or "for tomorrow:" typed): "add a task tomorrow to ring
+  the plumber" is the task "Tomorrow to ring the plumber", dated today. With no
+  day said it is dated today, because an undated task never appears on Today,
+  and a voice command whose result is invisible reads as one that failed.
 - **The to-do list form** is "add" or "put", the task, "to"/"on"/"onto", then
   "the", "my", "our" or a name with "'s", then "to-do list" (or "task list"),
   followed by nothing or only by "please", "today", "tonight", "tomorrow", or
@@ -147,13 +156,18 @@ The rules behind it:
   was not a to-do list. "add to the to-do list: …" works too.
 - **A name that matches nobody** stays in the title and the task is
   unassigned, for somebody to claim in the app. So does a first name that two
-  people share.
+  people share. The exception is the to-do list form: there an unknown "Bob's
+  to-do list" (or a first name two people share) is dropped without a trace,
+  and the task is simply unassigned.
 - **The title.** The opening is removed ("add a task", and a "to", "called",
   "named", "saying" or "that says" straight after it), as are the parts above
   that are cut. Then leading and trailing spaces, commas, colons and dashes go,
   as do a trailing "please" and trailing . ! ?. The first letter is
-  capitalised, other capitals are kept as they were typed or recognised, and
-  the title is cut at 120 characters.
+  capitalised and the title is cut at 120 characters. Other capitals are kept
+  as they were typed or recognised when the title's words were said next to
+  each other; when they were not — a "for Sam" after "to-do list", or "… tomorrow
+  for Sam" — the title is lowercased apart from its first letter: "Ring the
+  plumber for sam".
 
 When a task is added the screen shows **"Added task Ring the plumber · Sam"**
 (or "· nobody yet") with **Undo**, for 10 seconds. A misheard timer runs out on
@@ -172,8 +186,11 @@ what the Undo is for.
 
 A stop sentence whose name matches no timer falls back the same way, so "stop
 the music" said at the screen's microphone silences a timer if one is running.
-That was already so on beta. The Home Assistant sentences in Part 1 only forward
-stop sentences that end in "timer", so a satellite does not do this.
+That was already so on beta. Through a satellite "stop the music" never arrives,
+because the Home Assistant sentences in Part 1 only forward stop sentences that
+end in "timer". A forwarded one still falls back, though: "stop the oven timer"
+with no oven timer silences the one ringing, or else the first one running, as
+it would at the screen.
 
 ---
 
@@ -236,8 +253,8 @@ list then reads "· can tick things off"). The label undersells it: the document
 is saved whole, so that one box is what lets a display save a new task or timer
 too.
 
-Without it, a display that hears a command acts on its own screen: the task or
-timer appears there, with the confirmation and its Undo. Then the save is
+Without it, a display that hears a command acts on its own screen: the task
+(with its confirmation and Undo) or the timer appears there. Then the save is
 refused ("This display can show things but not change them.", in the browser
 console only) and the header shows **Offline**, whose tooltip reads "Can't
 reach the server — changes are only on this device until it reconnects". The

@@ -12,8 +12,9 @@ appear on the screens you already have here — the tablet by the door, your pho
 **If your cameras are already in Home Assistant, you do not need this page.**
 Choose them like any other entity, under **Settings → Connections → Home
 Assistant → Choose entities** — see [HOME-ASSISTANT.md](HOME-ASSISTANT.md). CamWatch is for households that run it
-instead of, or as well as, Home Assistant. Connect both and their cameras sit
-side by side on Today.
+instead of, or as well as, Home Assistant. Connect both and their cameras share
+one row on Today, Home Assistant's first
+([below](#putting-cameras-on-today)).
 
 **Settings → Connections.** Unless CamWatch is already connected, it is one line
 under Devices: *"Cameras come from Home Assistant. Using a separate CamWatch
@@ -116,8 +117,10 @@ The row shows cameras from both places at once:
 
 - **Home Assistant** — the cameras chosen under **Choose entities**, under the
   names you gave them in **Settings → Connections → Devices**, minus any you hid
-  there. See [HOME-ASSISTANT.md](HOME-ASSISTANT.md#cameras-and-lights-on-today),
-  including the one gap it describes.
+  there. Until anything at all is chosen under **Choose entities**, that is
+  every camera Home Assistant has
+  ([HOME-ASSISTANT.md, Step 4](HOME-ASSISTANT.md#step-4--choose-what-appears));
+  see also [Cameras and lights on Today](HOME-ASSISTANT.md#cameras-and-lights-on-today).
 - **CamWatch** — the cameras allowed under **Which cameras**.
 
 Each source stands on its own: a household with only one connected gets that
@@ -126,7 +129,9 @@ one, and one that stops answering does not empty the row of the other.
 Stills refresh every four seconds. Which cameras exist is re-read every 30
 seconds, so a camera hidden or taken out in Settings leaves a tablet that has
 been running for a week within half a minute, and a source that was down when
-the tablet woke fills in once it is back. The row shows up to six cameras.
+the tablet woke fills in once it is back. The row shows up to six cameras,
+Home Assistant's first: with six or more Home Assistant cameras and no choice
+made, no CamWatch camera makes it onto the row, so choose the ones you want.
 
 **Choosing which.** Under the dropdown, tap the cameras you want; choose none
 for all of them. The list is the same one the row draws from, so only a camera
@@ -134,12 +139,17 @@ the row could show can be chosen. When both sources have cameras, CamWatch's are
 marked *(CamWatch)*.
 
 A choice is taken literally. If none of the chosen cameras is available, the row
-says *"The cameras chosen for this row are not available right now."* and the
-picker says *"None of the chosen ones are available — tap to choose again"*. It
-never falls back to every camera: choosing only the driveway must not become
-every camera on the hallway screen because the driveway went offline. Whenever
-something is chosen, a **Show all** button beside the picker's status line clears
-the choice.
+says *"The cameras chosen for this row are not available right now."* It never
+falls back to every camera: choosing only the driveway must not become every
+camera on the hallway screen because the driveway went offline.
+
+In the picker, a **Show all** button beside the status line clears the choice.
+It is there whenever something is chosen and there is at least one camera to
+choose from; a choice with none of its cameras available then reads *"None of
+the chosen ones are available — tap to choose again"*. If neither source has
+any camera at all, the picker says only *"No cameras yet. Choose some in
+Settings → Home Assistant, or connect CamWatch."*, with no **Show all**, and the
+choice stays as it was.
 
 On a wall display with nothing to show — no **Home** permission, or no cameras
 — the row says *"No cameras to show on this screen."*, or the not-available
@@ -158,7 +168,8 @@ should be `http`. Try it in a browser first.
 **A camera is in CamWatch but not on Today.** Check it is ticked under **Which
 cameras** (or that none are), and, on a wall display, that the display has
 **Home**. If the row has its own choice of cameras, a camera added since is not
-in it until you tap it.
+in it until you tap it. Or the row is full: it shows six cameras at most, Home
+Assistant's first, so choose the ones you want in the row's picker.
 
 ## Disconnecting
 

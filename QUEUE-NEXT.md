@@ -6,9 +6,9 @@ because "build it" and "finish wiring it" are very different amounts of work
 and the last round was mostly the latter.
 
 Branch: `feat/timers`. Rounds one and two are on `beta` as of `44371f5`, which
-is what is live. Round three is eight more commits on this branch and is not on
-`beta` yet; it changes `web/` and the docs, and `server/` only in its `npm test`
-line.
+is what is live. Round three is eight code commits on this branch, plus the docs
+commits that describe them, and is not on `beta` yet; it changes `web/` and the
+docs, and `server/` only in its `npm test` line.
 
 **All six are done.** What follows the sixth is a second round of work Ryan
 asked for while testing, also done; then round three; then what is not ready,
@@ -372,7 +372,9 @@ only when both sources have some. A wall display needs **Home** ticked under
 this screen." when it has none.
 
 **The Lights & devices row** reads the devices view too, so hidden lights
-neither show on Today nor can be switched from it. That was live on `beta`.
+neither show on Today nor can be switched from it. The old behaviour — hidden
+lights on Today, and switchable from it — is what is live on `beta`; this
+branch fixes it.
 
 **CamWatch in Settings → Connections** shows as "CamWatch cameras" when CamWatch
 is connected. Otherwise it is one line — "Cameras come from Home Assistant.
@@ -418,10 +420,12 @@ timer as fields (`timer`, `label`; a bare number is seconds), with an optional
 `display` or `target` naming one screen. Fields win over text. A relayed row's
 id is `ha-<kind>-<context id>-<hash of the command>`, so every screen that hears
 one command writes the same row, and a screen that finds the row already there
-shows no toast. `web/test/ha-voice.test.js` (16 tests) and
-`web/test/task-voice.test.js` (19) cover the subscription, `relayKey` and
-`taskFromFields`. The timer-as-fields branch in `TimersPanel.jsx` has no test of
-its own.
+shows no toast. `web/test/ha-voice.test.js` (16 tests) covers the subscription
+and `relayKey`, `web/test/task-voice.test.js` (19) the sentence grammar and
+`taskFromFields`, and one test in `web/test/settings-persistence.test.js` merges
+a relayed task written by two screens to one row. `handleRelayed()` in
+`TimersPanel.jsx` has no test at all: neither its task branch nor its timer
+branch, nor the skip that shows no toast for a row already written.
 
 ### Accepted: the same command twice in one run is one row
 
@@ -436,7 +440,8 @@ All three were already so on `beta`.
 
 - **`parseDuration` misreads decimals, and "and a half" after a number.**
   "1.5 minutes" gives five minutes (the dot splits it into "1" and "5
-  minutes"), "two and a half minutes" one minute, and "1 hour 30" — the example
+  minutes"), "1.0 minutes" nothing at all, "two and a half minutes" one
+  minute, and "1 hour 30" — the example
   the New timer box offers, and repeats in its error — one hour. By voice the
   stray number becomes the label: "set a timer for 1.5 minutes" is a
   five-minute timer called "1". `web/src/lib/timer-voice.js` is unchanged from
@@ -460,8 +465,9 @@ All three were already so on `beta`.
 **Everything that reaches HouseHub through Home Assistant is blocked on the
 server** — wake-word voice from satellites, and since round three, tasks and
 timers from Siri too. Earlier this section said nothing else depended on the
-endpoint; that stopped being true with round three. The client half is written
-and tested (`lib/ha-voice.js`, 16 tests; `lib/task-voice.js`, 19), and
+endpoint; that stopped being true with round three. The client half is
+written, and its libraries are tested (`lib/ha-voice.js`, 16 tests;
+`lib/task-voice.js`, 19) though `handleRelayed()` in the timer bar is not, and
 `loadVoiceLink()` resolves to null when the request fails, 404 included, so
 until then those commands do nothing rather than error. The microphone on the
 screen itself depends on none of it.
@@ -478,9 +484,14 @@ screen itself depends on none of it.
    `PUSH_HOSTS` cannot carry it as it stands: it is set by the operator, read at
    boot, refuses wildcards, and drops anything that is not `https://` unless the
    host is `localhost` or `127.*` (`security.js:35–57`), so a `wss://` address
-   on the household's network would be dropped. Underneath that, the policy is
-   per server and Home Assistant addresses are per household. The options, none
-   free:
+   on the household's network would be dropped. Nor does an `https://` entry
+   for the same host stand in for it: in headless Chrome 158, with
+   `connect-src 'self' https://ha.example.test:8123`, a
+   `new WebSocket("wss://ha.example.test:8123/api/websocket")` is refused as a
+   `connect-src` violation, and with a `wss://` entry it is not. Safari on
+   iPadOS, the browser that matters here, was not checked. Underneath that, the
+   policy is per server and Home Assistant addresses are per household. The
+   options, none free:
    - **An operator list** like `PUSH_HOSTS` that accepts `wss://`. Simple, and
      right for a server with one household. On a shared server every entry is
      one more place injected script could send key material, from every
@@ -515,15 +526,17 @@ screen itself depends on none of it.
   HouseHub, tasks as well as timers.
 - **Two Siri Shortcuts**, which go through Home Assistant rather than straight
   to HouseHub. "Hey Siri, set a timer" always starts Apple's own timer, so each
-  needs a name of its own:
-  - **Add a task** — Ask for Input (text) "What's the task?", then Choose from
+  needs a name Siri does not already answer to — for the task one, nothing
+  close to what Siri does with Reminders. The names are the ones in
+  `docs/VOICE.md` §5:
+  - **House task** — Ask for Input (text) "What's the task?", then Choose from
     Menu "Who's it for?" with the household's names and "Decide later", then the
     Home Assistant Companion app's Shortcuts action that fires an event:
     `househub_voice` with `task` and `person`. That action's exact label has
     not been checked here.
   - **Kitchen timer** — the same event with `timer` sent as text, "12 minutes".
-    Whole minutes only: a bare number means seconds, and "1.5 minutes" comes out
-    as five (above).
+    Whole minutes only: a bare number means seconds, "1.5 minutes" comes out
+    as five, and "1.0 minutes" as nothing (above).
 
   Nothing comes back to the Shortcut. It cannot tell whether any screen heard
   it, and Home Assistant does not hold events for a screen that is not
@@ -532,18 +545,20 @@ screen itself depends on none of it.
   diagnosed. The button appears only where the browser provides
   `SpeechRecognition` or `webkitSpeechRecognition`; the likely reason is that
   the iPad runs HouseHub as a home-screen web app or in a kiosk browser. The
-  first card under Settings → Evening says whether the browser it is open in
-  offers speech recognition, so opening HouseHub in Safari itself on the same
-  iPad and comparing would settle it.
+  card "The microphone on Today", at the bottom of Settings → Evening below the
+  check-in and reminder settings, says whether the browser it is open in offers
+  speech recognition, so opening HouseHub in Safari itself on the same iPad and
+  comparing would settle it.
 - **The Cameras row against his real cameras**: the household's names, Hide,
   and a camera hidden in Settings leaving a running tablet within 30 seconds.
 
 ### Unresolved: is there a Home Assistant on the development machine?
 
-This file said there is and the YAML was never run against it;
-`docs/VOICE.md` says there is none. Both came in with `44371f5`, whose commit
-message sides with this file, but nothing in the repo settles it. Both agree on
-the part that matters: the YAML has never been run against any Home Assistant.
+As committed in `44371f5`, this file and that commit's message said there is
+one and the YAML was never run against it, while `docs/VOICE.md` said there is
+none. `docs/VOICE.md` now says only that the YAML is not tested, and nothing in
+the repo settles which was right. The part that matters is not in dispute: the
+YAML has never been run against any Home Assistant.
 
 ## What has not been verified on real hardware
 
