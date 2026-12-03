@@ -5,10 +5,17 @@ than taken at face value. Where something already half exists, that is said,
 because "build it" and "finish wiring it" are very different amounts of work
 and the last round was mostly the latter.
 
-Branch: `feat/timers` off `beta` (`9553cbb`).
+Branch: `feat/timers`. Rounds one and two are on `beta` as of `44371f5`, which
+is what is live. Round three is eight more commits on this branch and is not on
+`beta` yet; it changes `web/` and the docs, and `server/` only in its `npm test`
+line.
 
 **All six are done.** What follows the sixth is a second round of work Ryan
-asked for while testing, which is also done, plus the one thing that is not.
+asked for while testing, also done; then round three; then what is not ready,
+most of it server work.
+
+Line numbers in the six items are as surveyed on 1 Sep. The code has moved
+since.
 
 ---
 
@@ -226,7 +233,9 @@ server's `ics.test.js`.
 
 Open question from Ryan, kept out of the numbered list because it is a design
 decision rather than a task. See the notes in `web/src/components/TimersPanel.jsx`
-for what is currently built (push-to-talk, browser-local).
+for what is currently built (push-to-talk, using the browser's own speech
+recognition — which on desktop Chrome means Google's servers, as the note there
+says).
 
 The short version: **Home Assistant is the right place for a wake word, and the
 encryption is what makes it awkward.** HA already does local wake-word detection
@@ -239,6 +248,10 @@ and no key, by design — so a command arriving from HA has to reach a browser
 that is signed in before it can become anything. That is a real design problem
 with real options, and it should be settled before any of it is built.
 
+**Settled in round two:** the display subscribes to the household's Home
+Assistant directly, and the HouseHub server is not in the path —
+`docs/VOICE.md`. Round three put tasks and Siri on the same route, so they wait
+on the same server work.
 
 ---
 
@@ -311,20 +324,238 @@ a console call, so display mode could not be tried from a phone at all.
 
 ---
 
-## The one thing not ready
+# Round three — on `feat/timers`, not on `beta` yet
 
-**Wake-word voice needs a server endpoint that does not exist yet.** The client
-half is written and tested (`lib/ha-voice.js`, 9 tests) and `loadVoiceLink()`
-resolves to null on 404, so a server without it simply has no wake-word voice
-rather than an error. Nothing else in this branch depends on it.
+Cameras from Home Assistant on Today, tasks by voice, and a way in from Siri.
+The fixes from review before release are their own commits. Oldest first:
 
-What Steven needs is in `docs/VOICE.md`, Part 2. The Home Assistant side —
-Assist pipeline, satellites, sentence and intent YAML — is Ryan's, on his own
-instance, and is **written but untested**: there is a Home Assistant on the
-machine but the YAML has never been run against it.
+- `ff2b9cb` — Today's Cameras row reads Home Assistant's cameras, and the
+  CamWatch panel in Settings folds to one line unless CamWatch is connected.
+- `c84319b` — "Add a task …" at the microphone adds a task for today, for
+  somebody if a name is said, with an Undo.
+- `1a3c5c2` — Home Assistant can send a task or a timer as separate fields,
+  which is what a Siri Shortcut needs, and every screen that hears one command
+  writes the same row.
+- `b4d6c10` — `npm test` runs on Node 22 as well as Node 20, in `server/` and
+  `web/`.
+- `b8d2991` — Fixes to the camera row: CamWatch cameras stay beside Home
+  Assistant's, Hide and the household's own names apply, and a choice of
+  cameras never widens to all of them.
+- `dd8cede` — Fixes to voice tasks: "for Sam to …" assigns, a trailing name
+  assigns but stays in the title, one row per command rather than per
+  automation run, and "add … to Sam's to-do list".
+- `75f6a55` — Fixes from a second review: "set a timer for 20 minutes to do
+  homework" works again, as it does on `beta`; a name at the front needs "to"
+  after it; the camera list is re-read every 30 seconds; the Lights & devices
+  row respects Hide too; the picker gets **Show all**.
+- `8d449dc` — Settings → Evening's Siri grocery panel, which pointed at a route
+  only the old server had, now says what voice can actually do here.
 
-## What has not been verified in a browser
+### Done, and working in a browser today
 
-Everything here passes tests and builds, and the sandbox has been used for the
-chore and attribution work. Not confirmed on real hardware: the iPad chime fix,
-speech synthesis on iPadOS, and the Home Assistant YAML.
+**Cameras on Today.** Settings → Screens → Extra row on Today → Cameras, with
+an optional choice of which; choosing none means all. Home Assistant cameras
+come from the devices view the Home tab already uses, so only entities chosen in
+the Home Assistant panel are there at all, under the household's own names, and
+anything set to Hide in Devices stays off. CamWatch cameras come from CamWatch
+when it is connected. Either source can be missing without emptying the row.
+The row shows up to six, re-reads the list every 30 seconds and the stills
+every 4.
+
+A choice is taken literally. If none of it is available the row says "The
+cameras chosen for this row are not available right now." and the picker says
+"None of the chosen ones are available — tap to choose again", rather than
+quietly showing every camera on the screen in the hall. **Show all** is there
+whenever a choice exists. CamWatch cameras are marked "(CamWatch)" in the picker
+only when both sources have some. A wall display needs **Home** ticked under
+"What it may show" for Home Assistant's cameras, and says "No cameras to show on
+this screen." when it has none.
+
+**The Lights & devices row** reads the devices view too, so hidden lights
+neither show on Today nor can be switched from it. That was live on `beta`.
+
+**CamWatch in Settings → Connections** shows as "CamWatch cameras" when CamWatch
+is connected. Otherwise it is one line — "Cameras come from Home Assistant.
+Using a separate CamWatch system instead? Connect it here ›" — that opens it.
+There is no separate Cameras entry any more.
+
+**Tasks by voice, at the screen.** The microphone in the timer bar now takes
+tasks as well as timers. Nothing becomes a task without "task" or "to-do" in
+the sentence, so ordinary talk near a screen stays ordinary talk. What the
+parser makes of the phrasings that matter, checked against it:
+
+- "add a task to ring the plumber" — "Ring the plumber", for nobody yet
+- "add a task for Sam to ring the plumber" — "Ring the plumber", Sam's. A name
+  at the front needs "to" after it and is never a possessive, so "add a task
+  for sam ring the plumber" stays whole — "For sam ring the plumber", for
+  nobody — as do "for Sam and Alex to …" and "for Sam's birthday …"
+- "add a task to ring the plumber for Sam" — Sam's, and the title keeps "for
+  Sam", because "buy flowers for mum" has the same shape. The last "for" is the
+  one read: "add a task to pay for swimming for Sam" is Sam's
+- "… for me" is whoever is signed in on that screen, which on a shared display
+  is nobody; "… for anyone" is nobody, and not part of the title
+- "… tomorrow" or "… for tomorrow" dates it tomorrow; otherwise it is today, so
+  it shows on Today
+- "… and give it to Sam" and "… assign it to Sam" assign, and are cut from the
+  title along with the "and"
+- "add clear the gutters to Sam's to-do list" — "Clear the gutters", Sam's
+- a name that matches nobody stays in the title and the task is unassigned
+
+The title loses a leading "to" and trailing punctuation, gets a capital first
+letter, and stops at 120 characters. A toast — "Added task Ring the plumber ·
+Sam", or "· nobody yet" — carries an Undo for ten seconds.
+
+The order is task first; then, unless the sentence starts with add, put,
+create, make or new (after an optional "hey hub", "please", "can you" and the
+like), the stop parser; then the timer parser. A sentence that starts by adding
+and mentions a task but makes nothing says "Couldn’t tell what the task was"
+instead. On `beta`, which has no task parser, "add a task to clear the gutters"
+is read as a stop command and silences a running timer.
+
+**The relay, client half.** `lib/ha-voice.js` takes a sentence (`text`,
+`command` or `transcript`), or a task as fields (`task`, `person`, `when`), or a
+timer as fields (`timer`, `label`; a bare number is seconds), with an optional
+`display` or `target` naming one screen. Fields win over text. A relayed row's
+id is `ha-<kind>-<context id>-<hash of the command>`, so every screen that hears
+one command writes the same row, and a screen that finds the row already there
+shows no toast. `web/test/ha-voice.test.js` (16 tests) and
+`web/test/task-voice.test.js` (19) cover the subscription, `relayKey` and
+`taskFromFields`. The timer-as-fields branch in `TimersPanel.jsx` has no test of
+its own.
+
+### Accepted: the same command twice in one run is one row
+
+Home Assistant gives every event from one automation or script run the same
+context id, and the command is folded in so that two different commands stay
+two. The cost is that an identical command fired twice in one run is created
+once. Accepted for this round.
+
+### Found while checking, not fixed here
+
+All three were already so on `beta`.
+
+- **`parseDuration` misreads decimals, and "and a half" after a number.**
+  "1.5 minutes" gives five minutes (the dot splits it into "1" and "5
+  minutes"), "two and a half minutes" one minute, and "1 hour 30" — the example
+  the New timer box offers, and repeats in its error — one hour. By voice the
+  stray number becomes the label: "set a timer for 1.5 minutes" is a
+  five-minute timer called "1". `web/src/lib/timer-voice.js` is unchanged from
+  `beta`.
+- **A display that may not change things fails quietly.** Without "Let people
+  tick things off on it", a display shows what it was told to add, toast and
+  all, then the save is refused ("This display can show things but not change
+  them.") and the only sign is the header's **Offline** badge. True of any
+  change there, a timer started by hand included, and it matters for voice:
+  such a display cannot save anything it hears.
+- **CamWatch alerts, recordings and faces appear on no screen.** The CamWatch
+  panel's "What to surface" switches save, and the server has the routes, but
+  nothing in `web/src` calls `cameraAlerts` or `cameraStreamUrl`, and there is
+  no client code for recordings or faces at all. Docs should say the server
+  supports them and no screen shows them yet.
+
+---
+
+## What is not ready
+
+**Everything that reaches HouseHub through Home Assistant is blocked on the
+server** — wake-word voice from satellites, and since round three, tasks and
+timers from Siri too. Earlier this section said nothing else depended on the
+endpoint; that stopped being true with round three. The client half is written
+and tested (`lib/ha-voice.js`, 16 tests; `lib/task-voice.js`, 19), and
+`loadVoiceLink()` resolves to null when the request fails, 404 included, so
+until then those commands do nothing rather than error. The microphone on the
+screen itself depends on none of it.
+
+### On Steven — all four before one relayed command works
+
+1. **The endpoint.** `GET /api/households/:id/home/voice` and
+   `GET /api/display/home/voice` do not exist. What they return, how the token
+   is stored and who may have it are in `docs/VOICE.md`, Part 2.
+2. **The Content-Security-Policy.** `connect-src`
+   (`server/src/middleware/security.js:60–64`) is `'self'`, Open-Meteo and
+   `PUSH_HOSTS`. A household's Home Assistant is none of those, so the browser
+   will refuse the WebSocket even once the endpoint hands out an address.
+   `PUSH_HOSTS` cannot carry it as it stands: it is set by the operator, read at
+   boot, refuses wildcards, and drops anything that is not `https://` unless the
+   host is `localhost` or `127.*` (`security.js:35–57`), so a `wss://` address
+   on the household's network would be dropped. Underneath that, the policy is
+   per server and Home Assistant addresses are per household. The options, none
+   free:
+   - **An operator list** like `PUSH_HOSTS` that accepts `wss://`. Simple, and
+     right for a server with one household. On a shared server every entry is
+     one more place injected script could send key material, from every
+     household's page, not only the one whose Home Assistant it is.
+   - **A policy per household**, built from the stored address. The header
+     would have to depend on who is asking for a page that is otherwise the
+     same file for everyone, and a member can belong to more than one
+     household. It would also let a household widen the policy by typing an
+     address, which the comment on `PUSH_HOSTS` rules out.
+   - **`wss:` for everyone.** One word, and it gives up `connect-src` as a
+     guard on WebSockets entirely.
+
+   A design decision, not a line to add, and worth settling before the
+   endpoint ships.
+3. **`wss://`, with a certificate the iPad trusts.** HouseHub is served over
+   HTTPS, so a `ws://` connection is blocked as mixed content — and
+   production's CSP also sets `upgrade-insecure-requests` (`security.js:87`).
+   The address handed out has to be `https://`, which `wsUrlFor()` turns into
+   `wss://`, on a certificate the iPad accepts. A self-signed one will not do
+   unless the iPad has been told to trust it.
+4. **The Voice settings screens.** The token field, the on/off switch, and a
+   per-display "listens for voice" — none of them exist. Worth having "listens
+   for voice" require "Let people tick things off on it", for the reason above.
+
+### On Ryan — his Home Assistant and his iPad
+
+- **The Home Assistant half**, `docs/VOICE.md` Part 1: Assist pipeline,
+  satellites, and the `househub_voice` event. Plus a `HouseHub Voice` user with
+  Local access only, whose token goes in once Steven's settings screen exists,
+  and Home Assistant reachable over `https://` with a certificate the iPad
+  trusts. The sentence YAML has to forward every phrasing that should reach
+  HouseHub, tasks as well as timers.
+- **Two Siri Shortcuts**, which go through Home Assistant rather than straight
+  to HouseHub. "Hey Siri, set a timer" always starts Apple's own timer, so each
+  needs a name of its own:
+  - **Add a task** — Ask for Input (text) "What's the task?", then Choose from
+    Menu "Who's it for?" with the household's names and "Decide later", then the
+    Home Assistant Companion app's Shortcuts action that fires an event:
+    `househub_voice` with `task` and `person`. That action's exact label has
+    not been checked here.
+  - **Kitchen timer** — the same event with `timer` sent as text, "12 minutes".
+    Whole minutes only: a bare number means seconds, and "1.5 minutes" comes out
+    as five (above).
+
+  Nothing comes back to the Shortcut. It cannot tell whether any screen heard
+  it, and Home Assistant does not hold events for a screen that is not
+  listening: with no HouseHub screen open and connected, the command is lost.
+- **The microphone on the wall iPad**, which Ryan says is not there. Not
+  diagnosed. The button appears only where the browser provides
+  `SpeechRecognition` or `webkitSpeechRecognition`; the likely reason is that
+  the iPad runs HouseHub as a home-screen web app or in a kiosk browser. The
+  first card under Settings → Evening says whether the browser it is open in
+  offers speech recognition, so opening HouseHub in Safari itself on the same
+  iPad and comparing would settle it.
+- **The Cameras row against his real cameras**: the household's names, Hide,
+  and a camera hidden in Settings leaving a running tablet within 30 seconds.
+
+### Unresolved: is there a Home Assistant on the development machine?
+
+This file said there is and the YAML was never run against it;
+`docs/VOICE.md` says there is none. Both came in with `44371f5`, whose commit
+message sides with this file, but nothing in the repo settles it. Both agree on
+the part that matters: the YAML has never been run against any Home Assistant.
+
+## What has not been verified on real hardware
+
+Everything here passes tests and builds — the web suite is at 410 — and the
+sandbox has been used for the chore and attribution work. Not confirmed on real
+hardware:
+
+- the iPad chime fix, and speech synthesis on iPadOS (round two)
+- the Cameras row against a real Home Assistant; the sandbox's two cameras are
+  drawn
+- the microphone on the wall iPad, which so far is not there at all
+- voice tasks through a real browser's speech recognition, rather than the test
+  suite's stand-in
+- the Siri Shortcuts, which have not been built
+- the Home Assistant YAML, which has never been run
