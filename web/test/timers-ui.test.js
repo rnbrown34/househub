@@ -370,6 +370,7 @@ test("every settings section is reachable, and nothing was dropped", needs, asyn
     ["Screens", ["Display mode", "Sticky notes on Today", "Per-person summary on Today",
                  "Extra row on Today", "Displays"]],
     ["Connections", ["Home Assistant", "Devices", "CamWatch", "Two-way calendar sync", "AI"]],
+    ["Evening", ["The microphone on Today", "Siri and Home Assistant"]],
     ["Record", ["Archive"]],
     ["Account & data", ["Staying signed in", "Your data", "Import from the old HouseHub",
                         "Account", "Reset everything"]],
@@ -381,6 +382,10 @@ test("every settings section is reachable, and nothing was dropped", needs, asyn
       assert.ok(text().includes(f), `"${f}" went missing from the ${section} section`);
     }
   }
+
+  // The old Siri grocery panel pointed at a route this server does not have.
+  await goTo("Evening");
+  assert.doesNotMatch(text(), /voice\/grocery|Get Contents of URL/, "the dead Siri grocery set-up is gone");
 
   // And the destructive one is not on every screen.
   await goTo("Household");
